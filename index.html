@@ -1,0 +1,3353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Alejandro Esparza - Digital Business Card</title>
+    
+    <meta property="og:title" content="Alejandro Esparza - Digital Business Card">
+    <meta property="og:description" content="Precision CAD/CAM & Manufacturing Professional with 25+ Years of Industry Expertise">
+    <meta property="og:image" content="https://raw.githubusercontent.com/Altosonar/Alejandro-Images/main/Alejandro%20Icons.png">
+    <meta property="og:url" content="https://alejandro-esparza-contact-info.netlify.app/">
+    <meta property="og:type" content="website">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Alejandro Esparza - Digital Business Card">
+    <meta name="twitter:description" content="Precision CAD/CAM & Manufacturing Professional with 25+ Years of Industry Expertise">
+    <meta name="twitter:image" content="https://raw.githubusercontent.com/Altosonar/Alejandro-Images/main/Alejandro%20Icons.png">
+    
+    <link rel="icon" type="image/x-icon" href="https://raw.githubusercontent.com/Altosonar/Alejandro-Images/main/Alejandro%20Icons.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" id="app-manifest">
+    <style>
+        /* --- SPLASH SCREEN STYLES --- */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease-out, visibility 0.5s ease-out;
+        }
+
+        #splash-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* CAD Animation Container */
+        .cad-loader {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .cad-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        /* Hexagon Path - Time adjusted to 5s flow */
+        .hex-path {
+            fill: none;
+            stroke: #2c3e50;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 300;
+            stroke-dashoffset: 300;
+            animation: drawHex 4s ease-in-out forwards;
+        }
+
+        /* Inner crosshairs */
+        .crosshair {
+            stroke: #3498db;
+            stroke-width: 1;
+            opacity: 0;
+            animation: fadeLines 1.5s ease-out 2s forwards;
+        }
+
+        .center-dot {
+            fill: #e74c3c;
+            opacity: 0;
+            transform: scale(0);
+            transform-origin: center;
+            animation: popDot 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 4s forwards;
+        }
+
+        .splash-text-container {
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .splash-name {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: #2c3e50;
+            letter-spacing: 2px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideUp 0.8s ease-out 1s forwards;
+        }
+
+        .splash-sub {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 14px;
+            color: #7f8c8d;
+            letter-spacing: 1px;
+            margin-top: 5px;
+            opacity: 0;
+            animation: fadeIn 0.8s ease-out 2s forwards;
+        }
+
+        .loading-bar-container {
+            width: 200px;
+            height: 4px;
+            background: #ecf0f1;
+            margin-top: 25px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .loading-bar {
+            height: 100%;
+            width: 0%;
+            background: #3498db;
+            animation: loadProgress 5s ease-in-out forwards;
+        }
+
+        /* Animation Keyframes */
+        @keyframes drawHex {
+            to { stroke-dashoffset: 0; }
+        }
+        @keyframes fadeLines {
+            to { opacity: 0.6; }
+        }
+        @keyframes popDot {
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes slideUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        @keyframes loadProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        /* Dark Mode Splash */
+        body.dark-mode #splash-screen {
+            background-color: #1a1a2e;
+        }
+        body.dark-mode .hex-path {
+            stroke: #ecf0f1;
+        }
+        body.dark-mode .splash-name {
+            color: #ecf0f1;
+        }
+        body.dark-mode .loading-bar-container {
+            background: #2c3e50;
+        }
+
+        /* --- EXISTING STYLES --- */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none !important;
+            -moz-user-select: none !important;
+            -ms-user-select: none !important;
+            user-select: none !important;
+            -webkit-user-drag: none;
+            -khtml-user-drag: none;
+            -moz-user-drag: none;
+            -o-user-drag: none;
+            user-drag: none;
+        }
+        
+        html, body {
+            overflow-x: hidden;
+            width: 100%;
+            position: relative;
+            height: 100%;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 5px 20px 20px;
+            color: #333;
+            width: 100%;
+            font-size: 18px;
+            transition: background 0.3s ease, color 0.3s ease;
+            overflow-y: auto;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 40px;
+            justify-content: center;
+            align-items: flex-start;
+            margin: 10px auto 0;
+            position: relative;
+        }
+        
+        .business-card-container {
+            flex: 1;
+            min-width: 300px;
+            max-width: 800px;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .card-wrapper {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 15px 35px rgba(50, 50, 93, 0.1), 0 5px 15px rgba(0, 0, 0, 0.07);
+            margin-bottom: 20px;
+            width: 100%;
+            box-sizing: border-box;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .business-card {
+            display: flex;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid #e9ecef;
+            position: relative;
+            min-height: 320px;
+            width: 100%;
+            align-items: stretch;
+            transition: background 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .photo-section {
+            flex: 0 0 320px;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 30px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+        }
+        
+        .profile-photo {
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 8px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            margin-bottom: 25px;
+            transition: transform 0.3s ease;
+            pointer-events: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-user-drag: none;
+            -khtml-user-drag: none;
+            -moz-user-drag: none;
+            -o-user-drag: none;
+            user-drag: none;
+            margin-top: 10px;
+        }
+        
+        .profile-photo:hover {
+            transform: scale(1.05);
+        }
+        
+        .qr-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .qr-code {
+            width: 210px;
+            height: 210px;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 18px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .qr-code:hover {
+            transform: scale(1.02);
+        }
+        
+        .qr-code img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-user-drag: none;
+            -khtml-user-drag: none;
+            -moz-user-drag: none;
+            -o-user-drag: none;
+            user-drag: none;
+        }
+        
+        .qr-label {
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-align: center;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .photo-contact-section {
+            margin-top: 15px;
+            width: 100%;
+        }
+        
+        .photo-contact-details {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+        }
+        
+        .photo-contact-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+        
+        .photo-contact-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(5px);
+        }
+        
+        .photo-contact-icon {
+            width: 30px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        
+        .photo-contact-text {
+            flex: 1;
+            font-size: 14px;
+        }
+        
+        .photo-contact-link {
+            color: white;
+            text-decoration: none;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+            transition: color 0.3s ease;
+        }
+        
+        .photo-contact-link:hover {
+            color: #3498db;
+            text-decoration: underline;
+        }
+        
+        .info-section {
+            flex: 1;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .header {
+            margin-bottom: 20px;
+        }
+        
+        .name {
+            font-size: 34px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 5px;
+            line-height: 1.2;
+            transition: color 0.3s ease;
+        }
+        
+        .title {
+            font-size: 21px;
+            color: #3498db;
+            font-weight: 600;
+            margin-bottom: 8px;
+            transition: color 0.3s ease;
+            line-height: 1.3;
+        }
+        
+        .title-line2 {
+            font-size: 18px;
+            color: #2ecc71;
+            font-weight: 500;
+            margin-bottom: 8px;
+            transition: color 0.3s ease;
+            display: block;
+            margin-top: 3px;
+        }
+        
+        .tagline {
+            font-size: 16px;
+            color: #7f8c8d;
+            font-style: italic;
+            transition: color 0.3s ease;
+            line-height: 1.4;
+            margin-top: 5px;
+        }
+        
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+            align-items: stretch;
+        }
+        
+        .contact-info, .specializations {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            transition: background 0.3s ease;
+        }
+        
+        .section-title {
+            font-size: 19px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 8px;
+            transition: color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .section-title i {
+            color: #3498db;
+            transition: color 0.3s ease;
+        }
+        
+        .contact-details {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .contact-icon {
+            width: 34px;
+            height: 34px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #3498db;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            font-size: 17px;
+            transition: background 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .contact-text {
+            flex: 1;
+            font-size: 17px;
+        }
+        
+        .contact-link {
+            color: #2c3e50;
+            text-decoration: none;
+            transition: color 0.3s;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+        
+        .contact-link:hover {
+            color: #3498db;
+        }
+        
+        .specializations-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .specialization-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 17px;
+            transition: color 0.3s ease;
+        }
+        
+        .specialization-item i {
+            color: #2ecc71;
+            font-size: 16px;
+            transition: color 0.3s ease;
+        }
+        
+        .opportunity-note {
+            font-size: 15px;
+            color: #3498db;
+            font-style: italic;
+            line-height: 1.4;
+            padding: 10px;
+            background: rgba(52, 152, 219, 0.1);
+            border-radius: 8px;
+            border-left: 3px solid #3498db;
+            margin-top: 8px;
+            transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .footer-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid #e9ecef;
+            width: 100%;
+            transition: border-color 0.3s ease;
+        }
+        
+        .availability {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 17px;
+            color: #27ae60;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: color 0.3s ease;
+        }
+        
+        .availability i {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        
+        .action-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-decoration: none;
+            flex-shrink: 0;
+            font-size: 17px;
+        }
+        
+        .action-icon:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .action-icon.linkedin {
+            background: #0077b5;
+        }
+        
+        .action-icon.email {
+            background: #ea4335;
+        }
+        
+        .action-icon.phone {
+            background: #34a853;
+        }
+        
+        .action-icon.vcard {
+            background: #9b59b6;
+        }
+        
+        .action-icon.schedule {
+            background: #9b59b6;
+        }
+        
+        .action-icon.download {
+            background: #3498db;
+        }
+        
+        .controls-panel {
+            flex: 0 0 300px;
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 15px 35px rgba(50, 50, 93, 0.1), 0 5px 15px rgba(0, 0, 0, 0.07);
+            width: 100%;
+            box-sizing: border-box;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+            margin-top: 10px;
+        }
+        
+        .controls-panel h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 25px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+            transition: color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .controls-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .control-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+        
+        .control-item:hover {
+            background: white;
+            border-color: #3498db;
+            transform: translateX(5px);
+        }
+        
+        .control-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 19px;
+        }
+        
+        .control-icon.contact {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+        
+        .control-icon.schedule {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+        }
+        
+        .control-icon.share {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+        }
+        
+        .control-icon.download {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        
+        .control-icon.homescreen {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+        }
+        
+        .control-icon.call {
+            background: linear-gradient(135deg, #34a853, #2ecc71);
+        }
+        
+        .control-text {
+            flex: 1;
+        }
+        
+        .control-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 3px;
+            font-size: 17px;
+        }
+        
+        .control-desc {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        .action-bar {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 25px;
+            width: 100%;
+        }
+        
+        .action-bar-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            text-align: center;
+            min-height: 90px;
+        }
+        
+        .action-bar-item:hover {
+            background: white;
+            border-color: #3498db;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .action-bar-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 21px;
+            margin-bottom: 8px;
+        }
+        
+        .action-bar-icon.linkedin {
+            background: linear-gradient(135deg, #0077b5, #00a0dc);
+        }
+        
+        .action-bar-icon.email {
+            background: linear-gradient(135deg, #ea4335, #ff6b6b);
+        }
+        
+        .action-bar-icon.phone {
+            background: linear-gradient(135deg, #34a853, #4cd964);
+        }
+        
+        .action-bar-icon.schedule {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+        }
+        
+        .action-bar-text {
+            font-size: 15px;
+            font-weight: 600;
+            color: #2c3e50;
+            line-height: 1.2;
+        }
+        
+        .action-bar-desc {
+            font-size: 13px;
+            color: #7f8c8d;
+            margin-top: 2px;
+        }
+        
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+            font-size: 20px;
+        }
+        
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+        
+        .theme-toggle i {
+            transition: transform 0.3s ease;
+        }
+        
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+        }
+        
+        body.dark-mode .card-wrapper,
+        body.dark-mode .controls-panel {
+            background: #2c3e50;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3), 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        body.dark-mode .business-card {
+            background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+            border-color: #4a6572;
+        }
+        
+        body.dark-mode .name,
+        body.dark-mode .section-title,
+        body.dark-mode .control-title,
+        body.dark-mode .control-text .control-title,
+        body.dark-mode .action-bar-text,
+        body.dark-mode .controls-panel h2 {
+            color: #ecf0f1;
+        }
+        
+        body.dark-mode .tagline,
+        body.dark-mode .control-desc,
+        body.dark-mode .action-bar-desc {
+            color: #bdc3c7;
+        }
+        
+        body.dark-mode .contact-info,
+        body.dark-mode .specializations,
+        body.dark-mode .control-item,
+        body.dark-mode .action-bar-item {
+            background: #34495e;
+        }
+        
+        body.dark-mode .contact-icon {
+            background: #2c3e50;
+            color: #3498db;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        
+        body.dark-mode .contact-link {
+            color: #ecf0f1;
+        }
+        
+        body.dark-mode .contact-link:hover {
+            color: #3498db;
+        }
+        
+        body.dark-mode .footer-section {
+            border-color: #4a6572;
+        }
+        
+        body.dark-mode .section-title {
+            border-color: #4a6572;
+        }
+        
+        body.dark-mode .control-item:hover {
+            background: #3c566d;
+            border-color: #3498db;
+        }
+        
+        body.dark-mode .action-bar-item:hover {
+            background: #3c566d;
+            border-color: #3498db;
+        }
+        
+        body.dark-mode .opportunity-note {
+            background: rgba(52, 152, 219, 0.2);
+            color: #a6d8ff;
+        }
+        
+        body.dark-mode .qr-label {
+            color: #ecf0f1;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        body.dark-mode .photo-contact-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        body.dark-mode .photo-contact-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        body.dark-mode .title-line2 {
+            color: #2ecc71;
+        }
+        
+        /* Add to Home Screen Modal */
+        .homescreen-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            padding: 20px;
+        }
+        
+        .homescreen-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .homescreen-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+        
+        .homescreen-modal.active .homescreen-content {
+            transform: translateY(0);
+        }
+        
+        .homescreen-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        .homescreen-header h3 {
+            color: #2c3e50;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .homescreen-header h3 i {
+            color: #9b59b6;
+        }
+        
+        .homescreen-icon-preview {
+            text-align: center;
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        
+        .homescreen-icon-preview img {
+            width: 120px;
+            height: 120px;
+            border-radius: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+        }
+        
+        .homescreen-icon-preview p {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .homescreen-instructions {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .homescreen-platform {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .homescreen-platform h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .homescreen-platform ul {
+            margin-left: 20px;
+            color: #7f8c8d;
+        }
+        
+        .homescreen-platform li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        
+        .homescreen-actions {
+            text-align: center;
+            margin-top: 25px;
+        }
+        
+        .homescreen-btn {
+            background: #9b59b6;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px;
+        }
+        
+        .homescreen-btn:hover {
+            background: #8e44ad;
+        }
+        
+        .homescreen-btn.install {
+            background: #2ecc71;
+        }
+        
+        .homescreen-btn.install:hover {
+            background: #27ae60;
+        }
+        
+        /* Schedule Call Modal - Fixed Positioning */
+        .schedule-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .schedule-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .schedule-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 95%;
+            max-width: 1200px;
+            max-height: 95vh;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin: auto;
+        }
+        
+        .schedule-modal.active .schedule-content {
+            transform: translateY(0);
+        }
+        
+        .schedule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-shrink: 0;
+        }
+        
+        .schedule-header h3 {
+            color: #2c3e50;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .schedule-header h3 i {
+            color: #9b59b6;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #7f8c8d;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        
+        .close-modal:hover {
+            color: #e74c3c;
+        }
+        
+        .schedule-instructions {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            flex-shrink: 0;
+        }
+        
+        .schedule-instructions p {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .schedule-options {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            margin-bottom: 25px;
+            flex-shrink: 0;
+        }
+        
+        .schedule-option {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            flex: 1;
+        }
+        
+        .schedule-option:hover {
+            background: white;
+            border-color: #3498db;
+            transform: translateY(-5px);
+        }
+        
+        .schedule-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            flex-shrink: 0;
+        }
+        
+        .schedule-icon.video {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        
+        .schedule-icon.phone {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+        
+        .schedule-text {
+            flex: 1;
+        }
+        
+        .schedule-text h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+        
+        .schedule-text p {
+            color: #7f8c8d;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        
+        .calendly-container {
+            margin-top: 0;
+            height: 0;
+            overflow: hidden;
+            transition: height 0.5s ease;
+            border-radius: 12px;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .calendly-container.active {
+            height: 100%;
+            margin-bottom: 20px;
+            display: flex;
+        }
+        
+        .calendly-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 12px;
+            min-height: 500px;
+        }
+        
+        .back-button {
+            text-align: center;
+            margin-top: 20px;
+            flex-shrink: 0;
+        }
+        
+        .back-btn {
+            background: #7f8c8d;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .back-btn:hover {
+            background: #6c757d;
+        }
+        
+        .selection-section {
+            display: block;
+            transition: opacity 0.3s ease;
+        }
+        
+        .schedule-content.option-selected .selection-section {
+            display: none;
+        }
+        
+        .schedule-content.option-selected .calendly-container.active {
+            height: 100%;
+        }
+        
+        .email-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .email-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .email-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+        
+        .email-modal.active .email-content {
+            transform: translateY(0);
+        }
+        
+        .email-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        .email-header h3 {
+            color: #2c3e50;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .email-header h3 i {
+            color: #ea4335;
+        }
+        
+        .email-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .email-option {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .email-option:hover {
+            background: white;
+            border-color: #3498db;
+            transform: translateX(5px);
+        }
+        
+        .email-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+        
+        .email-icon.gmail {
+            background: linear-gradient(135deg, #ea4335, #ff6b6b);
+        }
+        
+        .email-icon.outlook {
+            background: linear-gradient(135deg, #0072C6, #00a4ef);
+        }
+        
+        .email-icon.webmail {
+            background: linear-gradient(135deg, #34a853, #4cd964);
+        }
+        
+        .email-text {
+            flex: 1;
+        }
+        
+        .email-text h4 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .email-text p {
+            color: #7f8c8d;
+            font-size: 13px;
+        }
+        
+        .copy-email-section {
+            text-align: center;
+            padding: 20px;
+            background: #f1f8ff;
+            border-radius: 12px;
+            border: 2px dashed #3498db;
+            margin-bottom: 20px;
+        }
+        
+        .copy-email-section p {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .copy-email-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .copy-email-btn:hover {
+            background: #2980b9;
+        }
+        
+        .email-instructions {
+            font-size: 13px;
+            color: #7f8c8d;
+            text-align: center;
+            line-height: 1.4;
+        }
+        
+        .text-container {
+            width: 100%;
+            max-width: 100%;
+            overflow-wrap: break-word;
+        }
+        
+        .specialization-item span {
+            word-break: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+        
+        .vcard-instructions-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .vcard-instructions-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .vcard-instructions-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 550px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+        
+        .vcard-instructions-modal.active .vcard-instructions-content {
+            transform: translateY(0);
+        }
+        
+        .vcard-instructions-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        .vcard-instructions-header h3 {
+            color: #2c3e50;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .vcard-instructions-header h3 i {
+            color: #9b59b6;
+        }
+        
+        .vcard-instructions-body {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        
+        .vcard-instructions-body p {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .vcard-instructions-body h4 {
+            color: #2c3e50;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .vcard-instructions-body ol {
+            margin-left: 20px;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+        
+        .vcard-instructions-body li {
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+        
+        .vcard-verification-box {
+            background: #e8f4fc;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .vcard-verification-box p {
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .vcard-verification-box strong {
+            color: #2c3e50;
+        }
+        
+        .vcard-troubleshooting-box {
+            background: #fff3cd;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .vcard-troubleshooting-box p {
+            margin-bottom: 10px;
+            color: #856404;
+        }
+        
+        .vcard-download-actions {
+            text-align: center;
+            margin-top: 25px;
+        }
+        
+        .vcard-download-btn {
+            background: #9b59b6;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px;
+        }
+        
+        .vcard-download-btn:hover {
+            background: #8e44ad;
+        }
+        
+        .vcard-download-btn.refresh {
+            background: #3498db;
+        }
+        
+        .vcard-download-btn.refresh:hover {
+            background: #2980b9;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #2c3e50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 1000;
+            opacity: 0;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        @media print {
+            #splash-screen { display: none !important; }
+
+            body {
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                display: block !important;
+                height: auto !important;
+                overflow: visible !important;
+                font-size: 14px !important;
+            }
+            
+            .theme-toggle,
+            .qr-container,
+            .controls-panel,
+            .schedule-modal,
+            .email-modal,
+            .vcard-instructions-modal,
+            .homescreen-modal,
+            .toast,
+            .action-bar,
+            .quick-actions,
+            .footer-section .availability,
+            .availability i,
+            .photo-contact-section {
+                display: none !important;
+            }
+            
+            .container {
+                display: block !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                gap: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                page-break-inside: avoid;
+            }
+            
+            .business-card-container {
+                display: block !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                min-width: 100% !important;
+                page-break-inside: avoid;
+            }
+            
+            .card-wrapper {
+                box-shadow: none !important;
+                border: 1px solid #ddd !important;
+                border-radius: 10px !important;
+                padding: 15px !important;
+                margin: 0 auto 20px auto !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                page-break-inside: avoid;
+                overflow: hidden !important;
+            }
+            
+            .business-card {
+                flex-direction: column !important;
+                min-height: auto !important;
+                border: none !important;
+                border-radius: 0 !important;
+                page-break-inside: avoid;
+                display: block !important;
+                width: 100% !important;
+            }
+            
+            .photo-section {
+                width: 100% !important;
+                flex: none !important;
+                padding: 15px !important;
+                background: #f0f0f0 !important;
+                color: black !important;
+                page-break-inside: avoid;
+            }
+            
+            .profile-photo {
+                width: 150px !important;
+                height: 150px !important;
+                border: 3px solid #ddd !important;
+                box-shadow: 0 3px 5px rgba(0,0,0,0.1) !important;
+            }
+            
+            .info-section {
+                padding: 15px !important;
+                width: 100% !important;
+                page-break-inside: avoid;
+            }
+            
+            .name {
+                font-size: 24px !important;
+                color: black !important;
+                text-align: center !important;
+                margin-bottom: 10px !important;
+            }
+            
+            .title {
+                font-size: 16px !important;
+                color: #333 !important;
+                text-align: center !important;
+                margin-bottom: 5px !important;
+            }
+            
+            .title-line2 {
+                font-size: 14px !important;
+                color: #27ae60 !important;
+                text-align: center !important;
+                margin-bottom: 8px !important;
+            }
+            
+            .tagline {
+                font-size: 13px !important;
+                color: #666 !important;
+                text-align: center !important;
+                margin-bottom: 15px !important;
+            }
+            
+            .content-grid {
+                display: block !important;
+                grid-template-columns: 1fr !important;
+                gap: 10px !important;
+                margin-bottom: 15px !important;
+            }
+            
+            .contact-info, .specializations {
+                background: #f9f9f9 !important;
+                border: 1px solid #ddd !important;
+                border-radius: 8px !important;
+                padding: 15px !important;
+                margin-bottom: 10px !important;
+                page-break-inside: avoid;
+            }
+            
+            .section-title {
+                font-size: 16px !important;
+                color: black !important;
+                border-bottom: 1px solid #ccc !important;
+            }
+            
+            .contact-text,
+            .specialization-item {
+                font-size: 14px !important;
+                color: black !important;
+            }
+            
+            .contact-link {
+                color: black !important;
+                text-decoration: none !important;
+            }
+            
+            .opportunity-note {
+                font-size: 12px !important;
+                color: #333 !important;
+                background: #e6f3ff !important;
+                border-left: 2px solid #3498db !important;
+            }
+            
+            .footer-section {
+                border-top: 1px solid #ddd !important;
+                padding-top: 10px !important;
+                text-align: center !important;
+            }
+            
+            .availability {
+                color: #27ae60 !important;
+                font-size: 14px !important;
+                justify-content: center !important;
+            }
+            
+            html, body {
+                height: auto !important;
+                overflow: auto !important;
+            }
+            
+            .business-card-container,
+            .card-wrapper,
+            .business-card,
+            .content-grid {
+                page-break-inside: avoid;
+                page-break-after: auto;
+                page-break-before: auto;
+            }
+            
+            @page {
+                margin: 0.5cm;
+                size: auto;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 5px 0 0;
+                display: block;
+                overflow-x: hidden;
+                font-size: 18px;
+                align-items: flex-start;
+            }
+            
+            .container {
+                max-width: 100%;
+                width: 100%;
+                gap: 0;
+                flex-direction: column;
+                align-items: center;
+                margin: 10px auto 0;
+                padding: 0;
+            }
+            
+            .business-card-container {
+                min-width: 100%;
+                max-width: 100%;
+                padding: 15px;
+                width: 100%;
+                margin-top: 0;
+            }
+            
+            .card-wrapper {
+                padding: 20px;
+                margin-bottom: 15px;
+                width: 100%;
+                border-radius: 15px;
+            }
+            
+            .business-card {
+                flex-direction: column;
+                min-height: auto;
+                align-items: stretch;
+                text-align: center;
+            }
+            
+            .photo-section {
+                flex: none;
+                width: 100%;
+                padding: 25px 20px 20px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+            }
+            
+            .profile-photo {
+                width: 240px;
+                height: 240px;
+                margin-bottom: 20px;
+                margin-top: 0;
+            }
+            
+            .qr-container {
+                display: none;
+            }
+            
+            .qr-label {
+                font-size: 15px;
+            }
+            
+            .photo-contact-section {
+                display: none;
+            }
+            
+            .info-section {
+                padding: 15px 20px;
+                width: 100%;
+                align-items: stretch;
+            }
+            
+            .header {
+                width: 100%;
+                text-align: center;
+            }
+            
+            .name {
+                font-size: 30px;
+                line-height: 1.1;
+                margin-bottom: 8px;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+                padding: 0 5px;
+            }
+            
+            .title {
+                font-size: 22px;
+                line-height: 1.2;
+                margin-bottom: 5px;
+            }
+            
+            .title-line2 {
+                font-size: 20px;
+                line-height: 1.2;
+                margin-bottom: 8px;
+            }
+            
+            .tagline {
+                font-size: 17px;
+                line-height: 1.3;
+                margin-bottom: 15px;
+            }
+            
+            .content-grid {
+                grid-template-columns: 1fr;
+                width: 100%;
+                gap: 15px;
+            }
+            
+            .contact-info, .specializations {
+                padding: 18px;
+                width: 100%;
+                text-align: left;
+            }
+            
+            .section-title {
+                font-size: 21px;
+            }
+            
+            .contact-details {
+                gap: 10px;
+            }
+            
+            .contact-item {
+                align-items: flex-start;
+            }
+            
+            .contact-text,
+            .specialization-item,
+            .contact-link {
+                font-size: 18px;
+                line-height: 1.3;
+            }
+            
+            .specialization-item i {
+                font-size: 17px;
+            }
+            
+            .opportunity-note {
+                font-size: 16px;
+                line-height: 1.3;
+                padding: 8px 12px;
+                margin-top: 10px;
+            }
+            
+            .availability {
+                font-size: 18px;
+                justify-content: center;
+                width: 100%;
+            }
+            
+            .footer-section {
+                flex-direction: column;
+                gap: 15px;
+                align-items: center;
+                text-align: center;
+                width: 100%;
+            }
+            
+            .action-icon {
+                width: 42px;
+                height: 42px;
+                font-size: 19px;
+            }
+            
+            .contact-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 19px;
+            }
+            
+            .action-bar {
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 20px;
+            }
+            
+            .action-bar-item {
+                flex: 0 0 calc(33.333% - 6px);
+                min-height: 80px;
+                padding: 12px 8px;
+            }
+            
+            .action-bar-icon {
+                width: 52px;
+                height: 52px;
+                font-size: 24px;
+                margin-bottom: 8px;
+            }
+            
+            .action-bar-text {
+                font-size: 15px;
+            }
+            
+            .action-bar-desc {
+                font-size: 13px;
+            }
+            
+            .controls-panel {
+                flex: none;
+                width: 100%;
+                max-width: 100%;
+                padding: 20px;
+                margin-top: 0;
+                border-radius: 15px;
+            }
+            
+            .controls-list {
+                width: 100%;
+            }
+            
+            .control-icon {
+                width: 46px;
+                height: 46px;
+                font-size: 22px;
+            }
+            
+            .control-title {
+                font-size: 18px;
+            }
+            
+            .control-desc {
+                font-size: 15px;
+            }
+            
+            .schedule-options {
+                flex-direction: column;
+            }
+            
+            .schedule-option {
+                padding: 15px;
+            }
+            
+            .schedule-icon {
+                width: 50px;
+                height: 50px;
+                font-size: 22px;
+            }
+            
+            .schedule-text h4 {
+                font-size: 18px;
+                margin-bottom: 5px;
+            }
+            
+            .schedule-text p {
+                font-size: 14px;
+                line-height: 1.3;
+            }
+            
+            .calendly-container.active {
+                height: 400px;
+            }
+            
+            .calendly-iframe {
+                height: 400px;
+            }
+            
+            .schedule-content {
+                width: 95%;
+                max-height: 85vh;
+                padding: 15px;
+                margin: auto;
+            }
+            
+            .schedule-modal {
+                padding: 10px;
+                align-items: center;
+            }
+            
+            .schedule-instructions {
+                padding: 15px;
+                margin-bottom: 15px;
+            }
+            
+            .schedule-instructions p {
+                margin-bottom: 8px;
+                line-height: 1.4;
+                font-size: 16px;
+            }
+            
+            .schedule-options {
+                flex: 1;
+                gap: 12px;
+                margin-bottom: 15px;
+                overflow: hidden;
+            }
+            
+            .calendly-container {
+                flex: 1;
+                min-height: 0;
+                max-height: 60vh;
+            }
+            
+            .calendly-container.active {
+                height: 60vh;
+                margin-bottom: 10px;
+            }
+            
+            .calendly-iframe {
+                height: 100%;
+                min-height: 350px;
+            }
+            
+            .back-button {
+                margin-top: 10px;
+            }
+            
+            .theme-toggle {
+                top: 15px;
+                right: 15px;
+                width: 40px;
+                height: 40px;
+                font-size: 18px;
+            }
+            
+            .business-card,
+            .card-wrapper,
+            .controls-panel,
+            .controls-list,
+            .action-bar,
+            .content-grid,
+            .contact-info,
+            .specializations {
+                max-width: 100%;
+                box-sizing: border-box;
+            }
+            
+            .email-modal {
+                display: none !important;
+            }
+            
+            .vcard-instructions-content {
+                padding: 20px;
+                width: 95%;
+                max-height: 80vh;
+                overflow-y: auto;
+            }
+            
+            .vcard-instructions-body {
+                max-height: 50vh;
+                padding: 15px;
+            }
+            
+            .homescreen-content {
+                padding: 20px;
+                width: 95%;
+                max-height: 80vh;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 5px 0 0;
+            }
+            
+            .profile-photo {
+                width: 220px;
+                height: 220px;
+            }
+            
+            .name {
+                font-size: 26px;
+                line-height: 1.1;
+            }
+            
+            .title {
+                font-size: 20px;
+                line-height: 1.2;
+            }
+            
+            .title-line2 {
+                font-size: 18px;
+                line-height: 1.2;
+            }
+            
+            .tagline {
+                font-size: 16px;
+                line-height: 1.3;
+            }
+            
+            .contact-info, .specializations {
+                padding: 15px;
+            }
+            
+            .contact-text, .specialization-item {
+                font-size: 17px;
+                line-height: 1.3;
+            }
+            
+            .section-title {
+                font-size: 19px;
+            }
+            
+            .action-bar-item {
+                flex: 0 0 calc(33.333% - 6px);
+                min-height: 75px;
+                padding: 10px 5px;
+            }
+            
+            .action-bar-icon {
+                width: 52px;
+                height: 52px;
+                font-size: 24px;
+            }
+            
+            .action-bar-text {
+                font-size: 14px;
+            }
+            
+            .action-bar-desc {
+                font-size: 12px;
+            }
+            
+            .contact-icon {
+                width: 38px;
+                height: 38px;
+                font-size: 18px;
+            }
+            
+            .business-card-container {
+                padding: 10px;
+            }
+            
+            .card-wrapper {
+                padding: 15px;
+            }
+            
+            .info-section {
+                padding: 12px 15px;
+            }
+            
+            .vcard-instructions-body {
+                font-size: 14px;
+            }
+            
+            .vcard-download-btn {
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+            
+            .calendly-container.active {
+                height: 350px;
+            }
+            
+            .calendly-iframe {
+                height: 350px;
+                min-height: 300px;
+            }
+            
+            .schedule-content {
+                max-height: 80vh;
+                padding: 12px;
+            }
+            
+            .schedule-option {
+                padding: 12px;
+            }
+            
+            .schedule-icon {
+                width: 45px;
+                height: 45px;
+                font-size: 20px;
+            }
+            
+            .schedule-text h4 {
+                font-size: 16px;
+            }
+            
+            .schedule-text p {
+                font-size: 13px;
+            }
+            
+            .schedule-instructions p {
+                font-size: 15px;
+            }
+        }
+        
+        @media (min-width: 481px) and (max-width: 768px) {
+            .name {
+                font-size: 32px;
+            }
+            
+            .title {
+                font-size: 22px;
+            }
+            
+            .title-line2 {
+                font-size: 20px;
+            }
+            
+            .contact-text, .specialization-item {
+                font-size: 18px;
+            }
+            
+            .schedule-content {
+                max-width: 95%;
+            }
+        }
+        
+        @media (min-width: 769px) {
+            .container {
+                max-width: 1200px;
+                margin: 10px auto 0;
+            }
+            
+            .business-card-container {
+                max-width: 800px;
+            }
+            
+            .controls-panel {
+                max-width: 300px;
+            }
+            
+            .photo-section {
+                flex: 0 0 320px;
+            }
+            
+            .qr-container {
+                display: flex;
+            }
+            
+            .photo-contact-section {
+                display: block;
+            }
+            
+            .schedule-content {
+                max-width: 1200px;
+            }
+        }
+        
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .qr-container {
+                display: flex;
+            }
+            
+            .photo-contact-section {
+                display: block;
+            }
+            
+            .schedule-content {
+                max-width: 95%;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            html, body {
+                overflow-x: hidden;
+                position: fixed;
+                width: 100%;
+                height: 100%;
+            }
+            
+            .container {
+                overflow-x: hidden;
+                touch-action: pan-y;
+                width: 100%;
+            }
+            
+            .business-card,
+            .card-wrapper,
+            .controls-panel {
+                touch-action: pan-y;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="splash-screen">
+        <div class="cad-loader">
+            <svg class="cad-svg" viewBox="0 0 100 100">
+                <path d="M 50 5 L 89 27.5 L 89 72.5 L 50 95 L 11 72.5 L 11 27.5 Z" class="hex-path"></path>
+                
+                <line x1="50" y1="5" x2="50" y2="95" class="crosshair"></line>
+                <line x1="11" y1="50" x2="89" y2="50" class="crosshair"></line>
+                
+                <circle cx="50" cy="50" r="4" class="center-dot"></circle>
+            </svg>
+        </div>
+        
+        <div class="splash-text-container">
+            <div class="splash-name">ALEJANDRO ESPARZA</div>
+            <div class="splash-sub">PRECISION CAD/CAM & MANUFACTURING</div>
+            <div class="loading-bar-container">
+                <div class="loading-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="business-card-container">
+            <div class="card-wrapper">
+                <div class="business-card">
+                    <div class="photo-section">
+                        <button class="theme-toggle" id="themeToggle" title="Toggle Dark Mode">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                        
+                        <img src="https://raw.githubusercontent.com/Altosonar/Alejandro-Images/main/Alejandro%20Esparza%20CNC.jpg" 
+                             alt="Alejandro Esparza" 
+                             class="profile-photo"
+                             onerror="this.src='https://via.placeholder.com/240/2c3e50/ffffff?text=AE'">
+                        
+                        <div class="qr-container">
+                            <div class="qr-label">MOBILE SCAN QR CODE</div>
+                            <div class="qr-code">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=210x210&data=https%3A%2F%2Falejandro-esparza-contact-info.netlify.app%2F&format=svg&color=2c3e50&bgcolor=ffffff&qzone=1&margin=0" 
+                                     alt="QR Code - Scan to view digital business card"
+                                     title="Scan this QR code to view my digital business card"
+                                     onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjEwIiBoZWlnaHQ9IjIxMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjEwIiBoZWlnaHQ9IjIxMCIgZmlsbD0id2hpdGUiLz48dGV4dCB4PSIxMDUiIHk9IjEwNSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjE2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMmMzZTUwIj5RUENvZGU8L3RleHQ+PHRleHQgeD0iMTA1IiB5PSIxMzgiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzJjM2U1MCI+Tm90IEF2YWlsYWJsZTwvdGV4dD48L3N2Zz4='">
+                            </div>
+                        </div>
+                        
+                        <div class="photo-contact-section">
+                            <div class="qr-label" style="margin-bottom: 15px;">CONTACT INFO</div>
+                            <div class="photo-contact-details">
+                                <div class="photo-contact-item">
+                                    <div class="photo-contact-icon">
+                                        <i class="fas fa-envelope"></i>
+                                    </div>
+                                    <div class="photo-contact-text">
+                                        <a href="mailto:altosonar@gmail.com?subject=Contact%20from%20Business%20Card&body=Hi%2C%0A%0APlease%20see%20Alejandro%20Esparza's%20contact%20info%20below.%0A%0AAlejandro%20Esparza%0APrecision%20CAD%2FCAM%20%26%20Manufacturing%20Professional%0A25%2B%20Years%20of%20Industry%20Expertise%0APhone%3A%20323-839-1720%0AEmail%3A%20altosonar%40gmail.com%0ALinkedIn%3A%20https%3A%2F%2Fwww.linkedin.com%2Fin%2Falejandro-esparza%2F%0ADigital%20Card%3A%20https%3A%2F%2Falejandro-esparza-contact-info.netlify.app%2F" 
+                                           class="photo-contact-link" 
+                                           id="photoEmailLink">altosonar@gmail.com</a>
+                                    </div>
+                                </div>
+                                <div class="photo-contact-item">
+                                    <div class="photo-contact-icon">
+                                        <i class="fas fa-phone"></i>
+                                    </div>
+                                    <div class="photo-contact-text">
+                                        <a href="tel:3238391720" class="photo-contact-link">323-839-1720</a>
+                                    </div>
+                                </div>
+                                <div class="photo-contact-item">
+                                    <div class="photo-contact-icon">
+                                        <i class="fab fa-linkedin"></i>
+                                    </div>
+                                    <div class="photo-contact-text">
+                                        <a href="https://www.linkedin.com/in/alejandro-esparza/" target="_blank" class="photo-contact-link">linkedin.com/in/alejandro-esparza</a>
+                                    </div>
+                                </div>
+                                <div class="photo-contact-item">
+                                    <div class="photo-contact-icon">
+                                        <i class="fas fa-globe"></i>
+                                    </div>
+                                    <div class="photo-contact-text">
+                                        <a href="https://alejandro-esparza-contact-info.netlify.app/" target="_blank" class="photo-contact-link">alejandro-esparza-contact-info.netlify.app</a>
+                                    </div>
+                                </div>
+                                <div class="photo-contact-item">
+                                    <div class="photo-contact-icon">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                    </div>
+                                    <div class="photo-contact-text">
+                                        <span class="photo-contact-link" style="cursor: default; text-decoration: none;">Los Angeles, CA</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="info-section">
+                        <div class="header text-container">
+                            <div class="name">ALEJANDRO ESPARZA</div>
+                            <div class="title">
+                                Precision CAD/CAM & Manufacturing Professional
+                                <span class="title-line2">25+ Years of Industry Expertise</span>
+                            </div>
+                            <div class="tagline">Bridging technical design expertise with targeted transition into CNC programming and industrial manufacturing</div>
+                        </div>
+                        
+                        <div class="content-grid">
+                            <div class="specializations">
+                                <div class="section-title">
+                                    <i class="fas fa-bullseye"></i> Professional Profile
+                                </div>
+                                <p style="margin-bottom: 15px; line-height: 1.6;">Production and technical design expert skilled in precision CAD/CAM systems, geometric problem-solving, and lean manufacturing. Leveraging deep Gerber AccuMark mastery and operational excellence to directly transition into CNC programming and technical manufacturing roles.</p>
+                                
+                                <div class="section-title" style="margin-top: 20px;">
+                                    <i class="fas fa-briefcase"></i> Target Industries & Roles
+                                </div>
+                                <div class="specializations-list">
+                                    <div class="specialization-item">
+                                        <i class="fas fa-check"></i>
+                                        <span><strong>CNC & Manufacturing:</strong> CNC Programmer, CAD/CAM Technician, Manufacturing Associate.</span>
+                                    </div>
+                                    <div class="specialization-item">
+                                        <i class="fas fa-check"></i>
+                                        <span><strong>Fashion & Technical Design:</strong> Pattern Engineering Manager, Technical Design Lead, Production Specialist.</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="section-title" style="margin-top: 20px;">
+                                    <i class="fas fa-star"></i> Specializations
+                                </div>
+                                <div class="specializations-list">
+                                    <div class="specialization-item">
+                                        <i class="fas fa-check-circle"></i>
+                                        <span><strong>Precision CAD/CAM & Geometry:</strong> 2D/3D translation, technical blueprints, and toolpath-relevant logic.</span>
+                                    </div>
+                                    <div class="specialization-item">
+                                        <i class="fas fa-check-circle"></i>
+                                        <span><strong>Operations & Manufacturing:</strong> Production optimization, cost reduction, and technical process leadership.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="footer-section">
+                            <div class="availability">
+                                <i class="fas fa-circle"></i> Open to Opportunities
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls-panel">
+            <h2>Quick Actions</h2>
+            
+            <div class="action-bar">
+                <a href="https://www.linkedin.com/in/alejandro-esparza/" target="_blank" class="action-bar-item" title="Connect on LinkedIn">
+                    <div class="action-bar-icon linkedin">
+                        <i class="fab fa-linkedin"></i>
+                    </div>
+                    <div class="action-bar-text">LinkedIn</div>
+                    <div class="action-bar-desc">Connect</div>
+                </a>
+                
+                <a href="mailto:altosonar@gmail.com?subject=Contact%20from%20Business%20Card&body=Hi%2C%0A%0APlease%20see%20Alejandro%20Esparza's%20contact%20info%20below.%0A%0AAlejandro%20Esparza%0APrecision%20CAD%2FCAM%20%26%20Manufacturing%20Professional%0A25%2B%20Years%20of%20Industry%20Expertise%0APhone%3A%20323-839-1720%0AEmail%3A%20altosonar%40gmail.com%0ALinkedIn%3A%20https%3A%2F%2Fwww.linkedin.com%2Fin%2Falejandro-esparza%2F%0ADigital%20Card%3A%20https%3A%2F%2Falejandro-esparza-contact-info.netlify.app%2F" 
+                   class="action-bar-item" 
+                   id="emailActionLink"
+                   title="Send Email">
+                    <div class="action-bar-icon email">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div class="action-bar-text">Email</div>
+                    <div class="action-bar-desc">Contact</div>
+                </a>
+                
+                <div class="action-bar-item" id="scheduleCallAction" title="Schedule a Call">
+                    <div class="action-bar-icon schedule">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div class="action-bar-text">Schedule</div>
+                    <div class="action-bar-desc">Call/Video</div>
+                </div>
+            </div>
+            
+            <div class="controls-list">
+                <div class="control-item" id="callNowBtn">
+                    <div class="control-icon call">
+                        <i class="fas fa-phone"></i>
+                    </div>
+                    <div class="control-text">
+                        <div class="control-title">Call Alejandro</div>
+                        <div class="control-desc">Tap to call</div>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                
+                <div class="control-item" id="saveContactBtn">
+                    <div class="control-icon contact">
+                        <i class="fas fa-address-book"></i>
+                    </div>
+                    <div class="control-text">
+                        <div class="control-title">Save to Contacts</div>
+                        <div class="control-desc">Download vCard with profile photo</div>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                
+                <div class="control-item" id="addToHomeScreenBtn">
+                    <div class="control-icon homescreen">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <div class="control-text">
+                        <div class="control-title">Add to Home Screen</div>
+                        <div class="control-desc">Save as app on your device</div>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                
+                <div class="control-item" id="shareCardBtn">
+                    <div class="control-icon share">
+                        <i class="fas fa-share-alt"></i>
+                    </div>
+                    <div class="control-text">
+                        <div class="control-title">Share Card</div>
+                        <div class="control-desc">Send to connections</div>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="homescreen-modal" id="homescreenModal">
+        <div class="homescreen-content">
+            <div class="homescreen-header">
+                <h3><i class="fas fa-mobile-alt"></i> Add to Home Screen</h3>
+                <button class="close-modal" id="closeHomescreenModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="homescreen-icon-preview" id="homescreenIconPreview">
+                </div>
+            
+            <div class="homescreen-instructions" id="homescreenInstructions">
+                </div>
+            
+            <div class="homescreen-actions">
+                <button class="homescreen-btn install" id="installPwaBtn">
+                    <i class="fas fa-download"></i> Install App
+                </button>
+                <button class="homescreen-btn" id="closeHomescreenBtn">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="schedule-modal" id="scheduleModal">
+        <div class="schedule-content">
+            <div class="schedule-header">
+                <h3><i class="fas fa-calendar-alt"></i> Schedule a Call</h3>
+                <button class="close-modal" id="closeScheduleModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="selection-section">
+                <div class="schedule-instructions">
+                    <p>Book a 30-minute meeting with Alejandro.</p>
+                    <p>Choose your preferred option below:</p>
+                </div>
+                
+                <div class="schedule-options">
+                    <div class="schedule-option" id="videoCallOption">
+                        <div class="schedule-icon video">
+                            <i class="fas fa-video"></i>
+                        </div>
+                        <div class="schedule-text">
+                            <h4>Video</h4>
+                            <p>Zoom call with screen share</p>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                    
+                    <div class="schedule-option" id="phoneCallOption">
+                        <div class="schedule-icon phone">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <div class="schedule-text">
+                            <h4>Phone</h4>
+                            <p>Audio-only conversation</p>
+                        </div>
+                        <i class="fas fa-chevron-right"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="calendly-container" id="calendlyContainer">
+                <iframe src="" class="calendly-iframe" id="calendlyIframe" title="Schedule appointment with Alejandro"></iframe>
+            </div>
+            
+            <div class="back-button" id="backButton" style="display: none;">
+                <button class="back-btn" id="backBtn">
+                    <i class="fas fa-arrow-left"></i> Back to Options
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="email-modal" id="emailModal">
+        <div class="email-content">
+            <div class="email-header">
+                <h3><i class="fas fa-envelope"></i> Send Email</h3>
+                <button class="close-modal" id="closeEmailModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="copy-email-section">
+                <p>Email Address:</p>
+                <button class="copy-email-btn" id="copyEmailBtn">
+                    <i class="far fa-copy"></i> Copy Email Address
+                </button>
+            </div>
+            
+            <div class="email-options">
+                <div class="email-option" id="gmailOption">
+                    <div class="email-icon gmail">
+                        <i class="fab fa-google"></i>
+                    </div>
+                    <div class="email-text">
+                        <h4>Gmail</h4>
+                        <p>Open in Gmail (web or desktop app)</p>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                
+                <div class="email-option" id="outlookOption">
+                    <div class="email-icon outlook">
+                        <i class="fab fa-microsoft"></i>
+                    </div>
+                    <div class="email-text">
+                        <h4>Outlook</h4>
+                        <p>Open in Outlook (web or desktop app)</p>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+                
+                <div class="email-option" id="defaultEmailOption">
+                    <div class="email-icon webmail">
+                        <i class="fas fa-envelope-open-text"></i>
+                    </div>
+                    <div class="email-text">
+                        <h4>Default Email Client</h4>
+                        <p>Open in your default email application</p>
+                    </div>
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            </div>
+            
+            <p class="email-instructions">
+                Note: If no email client opens, please copy the email address above and paste it into your preferred email service.
+            </p>
+        </div>
+    </div>
+    
+    <div class="vcard-instructions-modal" id="vcardInstructionsModal">
+        <div class="vcard-instructions-content">
+            <div class="vcard-instructions-header">
+                <h3><i class="fas fa-address-card"></i> Save Contact</h3>
+                <button class="close-modal" id="closeVcardModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="vcard-instructions-body">
+                </div>
+            
+            <div class="vcard-download-actions">
+                <button class="vcard-download-btn" id="downloadFreshVcardBtn">
+                    <i class="fas fa-download"></i> Download vCard
+                </button>
+                <button class="vcard-download-btn refresh" id="downloadAndCloseBtn">
+                    <i class="fas fa-check-circle"></i> Download & Close
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="toast" id="toastMessage">
+        <i class="fas fa-check-circle"></i>
+        <span>Action completed successfully!</span>
+    </div>
+
+    <script>
+        // --- SPLASH SCREEN LOGIC ---
+        // Ensuring animation plays for 5 seconds total
+        window.addEventListener('load', function() {
+            const splashScreen = document.getElementById('splash-screen');
+            setTimeout(function() {
+                splashScreen.classList.add('hidden');
+            }, 5000); // Set exactly to 5 seconds
+        });
+
+        // Platform detection and PWA setup
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        const isAndroid = /Android/.test(navigator.userAgent);
+        const isChrome = /Chrome/.test(navigator.userAgent);
+        const isMobile = isIOS || isAndroid;
+        
+        // Icon URLs - UPDATED TO USE Alejandro Icons.png
+        const appIcon = 'https://raw.githubusercontent.com/Altosonar/Alejandro-Images/main/Alejandro%20Icons.png';
+        
+        // Determine which icon to use
+        let homescreenIcon = appIcon;
+        let platformName = 'Android/Chrome';
+        let platformEmoji = '🤖';
+        
+        if (isIOS) {
+            homescreenIcon = appIcon;
+            platformName = 'iOS (iPhone/iPad)';
+            platformEmoji = '📱';
+        }
+        
+        // Update manifest for PWA - USING Alejandro Icons.png
+        const manifest = {
+            "name": "Alejandro Esparza - Contact Card",
+            "short_name": "Alejandro Esparza",
+            "description": "Digital business card for Alejandro Esparza - Precision CAD/CAM & Manufacturing Professional with 25+ Years of Industry Expertise",
+            "start_url": window.location.href,
+            "display": "standalone",
+            "background_color": "#2c3e50",
+            "theme_color": "#3498db",
+            "icons": [
+                {
+                    "src": appIcon,
+                    "sizes": "192x192",
+                    "type": "image/png"
+                },
+                {
+                    "src": appIcon,
+                    "sizes": "512x512",
+                    "type": "image/png"
+                }
+            ]
+        };
+        
+        // Set manifest dynamically
+        const manifestElement = document.getElementById('app-manifest');
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        manifestElement.href = manifestURL;
+        
+        // PWA installation prompt
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevent Chrome 67 and earlier from automatically showing the prompt
+            e.preventDefault();
+            // Stash the event so it can be triggered later
+            deferredPrompt = e;
+            // Update UI to notify the user they can add to home screen
+            console.log('PWA installation available');
+        });
+        
+        // Toast functionality
+        const toast = document.getElementById('toastMessage');
+        
+        function showToast(message, type = 'success') {
+            const icon = toast.querySelector('i');
+            const text = toast.querySelector('span');
+            
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle';
+                toast.style.background = '#2ecc71';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-exclamation-circle';
+                toast.style.background = '#e74c3c';
+            } else if (type === 'info') {
+                icon.className = 'fas fa-info-circle';
+                toast.style.background = '#3498db';
+            } else if (type === 'warning') {
+                icon.className = 'fas fa-exclamation-triangle';
+                toast.style.background = '#f39c12';
+            }
+            
+            text.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Theme Toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = themeToggle.querySelector('i');
+        
+        const prefersDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const savedTheme = localStorage.getItem('theme');
+        
+        if (savedTheme === 'dark' || (!savedTheme && prefersDarkMode)) {
+            document.body.classList.add('dark-mode');
+            themeIcon.className = 'fas fa-sun';
+            themeToggle.title = 'Toggle Light Mode';
+        }
+        
+        function toggleTheme() {
+            const isDarkMode = document.body.classList.toggle('dark-mode');
+            
+            if (isDarkMode) {
+                themeIcon.className = 'fas fa-sun';
+                themeToggle.title = 'Toggle Light Mode';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeIcon.className = 'fas fa-moon';
+                themeToggle.title = 'Toggle Dark Mode';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        
+        themeToggle.addEventListener('click', toggleTheme);
+        
+        // Call Now Button Functionality
+        const callNowBtn = document.getElementById('callNowBtn');
+        
+        function initiateCall() {
+            window.location.href = 'tel:3238391720';
+        }
+        
+        callNowBtn.addEventListener('click', initiateCall);
+        
+        // Schedule Call Modal
+        const scheduleModal = document.getElementById('scheduleModal');
+        const scheduleCallAction = document.getElementById('scheduleCallAction');
+        const closeScheduleModal = document.getElementById('closeScheduleModal');
+        const videoCallOption = document.getElementById('videoCallOption');
+        const phoneCallOption = document.getElementById('phoneCallOption');
+        const calendlyContainer = document.getElementById('calendlyContainer');
+        const calendlyIframe = document.getElementById('calendlyIframe');
+        const backButton = document.getElementById('backButton');
+        const backBtn = document.getElementById('backBtn');
+        const scheduleContent = document.querySelector('.schedule-content');
+        
+        // Separate Calendly links for phone and video
+        const phoneCalendlyLink = 'https://calendly.com/altosonar/30min';
+        const videoCalendlyLink = 'https://calendly.com/altosonar/new-meeting';
+        
+        function openScheduleModal() {
+            scheduleModal.classList.add('active');
+        }
+        
+        function closeScheduleModalFunc() {
+            scheduleModal.classList.remove('active');
+            calendlyContainer.classList.remove('active');
+            calendlyIframe.src = '';
+            backButton.style.display = 'none';
+            scheduleContent.classList.remove('option-selected');
+        }
+        
+        function openVideoCall() {
+            calendlyIframe.src = videoCalendlyLink;
+            calendlyContainer.classList.add('active');
+            backButton.style.display = 'block';
+            scheduleContent.classList.add('option-selected');
+        }
+        
+        function openPhoneCall() {
+            calendlyIframe.src = phoneCalendlyLink;
+            calendlyContainer.classList.add('active');
+            backButton.style.display = 'block';
+            scheduleContent.classList.add('option-selected');
+        }
+        
+        function goBackToOptions() {
+            calendlyContainer.classList.remove('active');
+            calendlyIframe.src = '';
+            backButton.style.display = 'none';
+            scheduleContent.classList.remove('option-selected');
+        }
+        
+        // VCard Functions - UPDATED TO USE 323-839-1720
+        function generateVCard() {
+            // UPDATED TO USE THE NEW PROFILE IMAGE - Alejandro Esparza CNC.jpg
+            const photoURL = "https://raw.githubusercontent.com/Altosonar/Alejandro-Images/main/Alejandro%20Esparza%20CNC.jpg";
+            
+            return `BEGIN:VCARD
+VERSION:3.0
+FN;CHARSET=UTF-8:Alejandro Esparza
+N;CHARSET=UTF-8:Esparza;Alejandro;;;
+TITLE;CHARSET=UTF-8:Precision CAD/CAM & Manufacturing Professional - 25+ Years of Industry Expertise
+ORG;CHARSET=UTF-8:Fashion/Apparel Industry
+EMAIL;TYPE=WORK,INTERNET,PREF:altosonar@gmail.com
+TEL;TYPE=CELL,VOICE,PREF,MAIN:323-839-1720
+TEL;TYPE=WORK,VOICE:323-839-1720
+ADR;TYPE=WORK;CHARSET=UTF-8:;;Los Angeles;CA;;USA
+URL;TYPE=WEBSITE,PREF,WORK:https://alejandro-esparza-contact-info.netlify.app/
+URL;TYPE=LINKEDIN,WORK:https://www.linkedin.com/in/alejandro-esparza/
+X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/alejandro-esparza/
+NOTE;CHARSET=UTF-8:Precision CAD/CAM & Manufacturing Professional with 25+ Years of Industry Expertise. Production and technical design expert skilled in precision CAD/CAM systems, geometric problem-solving, and lean manufacturing. Leveraging deep Gerber AccuMark mastery and operational excellence to directly transition into CNC programming and technical manufacturing roles. Target Roles: CNC Programmer, CAD/CAM Technician, Manufacturing Associate, Pattern Engineering Manager, Technical Design Lead, Production Specialist. Specializations: Precision CAD/CAM & Geometry, Operations & Manufacturing.
+PHOTO;VALUE=URL;TYPE=JPG;ENCODING=b:${photoURL}
+X-ABUID:0A1B2C3D-4E5F-6789-ABCD-EF0123456789
+REV:${new Date().toISOString()}
+UID:alejandro-esparza-${Date.now()}
+END:VCARD`;
+        }
+        
+        function saveVCardToFile() {
+            const vCardData = generateVCard();
+            const blob = new Blob([vCardData], { type: 'text/vcard;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            
+            const timestamp = Date.now();
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Alejandro-Esparza-${timestamp}.vcf`;
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            setTimeout(() => {
+                URL.revokeObjectURL(url);
+            }, 1000);
+            
+            return url;
+        }
+        
+        function saveToContacts() {
+            saveVCardToFile();
+            openVCardInstructionsModal();
+        }
+        
+        // Email Modal Functions - UPDATED WITH SHARING MESSAGE
+        const emailModal = document.getElementById('emailModal');
+        const closeEmailModal = document.getElementById('closeEmailModal');
+        const copyEmailBtn = document.getElementById('copyEmailBtn');
+        const gmailOption = document.getElementById('gmailOption');
+        const outlookOption = document.getElementById('outlookOption');
+        const defaultEmailOption = document.getElementById('defaultEmailOption');
+        const emailLink = document.getElementById('photoEmailLink');
+        const emailActionLink = document.getElementById('emailActionLink');
+        
+        // UPDATED EMAIL CONTENT WITH EXACT SHARING MESSAGE
+        const emailAddress = 'altosonar@gmail.com';
+        
+        // Using the exact text requested
+        const shareMessage = `Hi,
+
+Please see Alejandro Esparza's contact info below. 
+
+Alejandro Esparza
+Precision CAD/CAM & Manufacturing Professional
+25+ Years of Industry Expertise
+Phone: 323-839-1720
+Email: altosonar@gmail.com
+LinkedIn: https://www.linkedin.com/in/alejandro-esparza/
+Digital Card: https://alejandro-esparza-contact-info.netlify.app/`;
+
+        const emailSubject = encodeURIComponent('Contact Information for Alejandro Esparza');
+        const emailBody = encodeURIComponent(shareMessage);
+        
+        const standardMailtoLink = `mailto:?subject=${emailSubject}&body=${emailBody}`;
+        const gmailLink = `https://mail.google.com/mail/?view=cm&fs=1&su=${emailSubject}&body=${emailBody}`;
+        const outlookLink = `https://outlook.live.com/mail/0/deeplink/compose?su=${emailSubject}&body=${emailBody}`;
+        
+        function openEmail() {
+            if (isMobile) {
+                window.location.href = standardMailtoLink;
+                return true;
+            }
+            
+            openEmailModal();
+            return false;
+        }
+        
+        function openEmailModal() {
+            emailModal.classList.add('active');
+        }
+        
+        function closeEmailModalFunc() {
+            emailModal.classList.remove('active');
+        }
+        
+        function copyEmailToClipboard() {
+            navigator.clipboard.writeText(shareMessage)
+                .then(() => {
+                    showToast('Contact info copied to clipboard!', 'success');
+                    closeEmailModalFunc();
+                })
+                .catch(err => {
+                    console.error('Failed to copy: ', err);
+                });
+        }
+        
+        function openGmail() {
+            window.open(gmailLink, '_blank');
+            closeEmailModalFunc();
+        }
+        
+        function openOutlook() {
+            window.open(outlookLink, '_blank');
+            closeEmailModalFunc();
+        }
+        
+        function openDefaultEmail() {
+            window.location.href = standardMailtoLink;
+            closeEmailModalFunc();
+        }
+        
+        // VCard Instructions Modal
+        const vcardInstructionsModal = document.getElementById('vcardInstructionsModal');
+        const closeVcardModal = document.getElementById('closeVcardModal');
+        const downloadFreshVcardBtn = document.getElementById('downloadFreshVcardBtn');
+        const downloadAndCloseBtn = document.getElementById('downloadAndCloseBtn');
+        
+        function openVCardInstructionsModal() {
+            vcardInstructionsModal.classList.add('active');
+        }
+        
+        function closeVCardInstructionsModal() {
+            vcardInstructionsModal.classList.remove('active');
+        }
+        
+        function downloadFreshVCard() {
+            saveVCardToFile();
+        }
+        
+        function downloadAndClose() {
+            saveVCardToFile();
+            closeVCardInstructionsModal();
+        }
+        
+        // Add to Home Screen Modal
+        const homescreenModal = document.getElementById('homescreenModal');
+        const addToHomeScreenBtn = document.getElementById('addToHomeScreenBtn');
+        const closeHomescreenModal = document.getElementById('closeHomescreenModal');
+        const closeHomescreenBtn = document.getElementById('closeHomescreenBtn');
+        const installPwaBtn = document.getElementById('installPwaBtn');
+        const homescreenIconPreview = document.getElementById('homescreenIconPreview');
+        const homescreenInstructions = document.getElementById('homescreenInstructions');
+        
+        function openHomescreenModal() {
+            homescreenIconPreview.innerHTML = `
+                <img src="${appIcon}" alt="${platformName} Icon">
+                <p>${platformEmoji} This is what your home screen icon will look like</p>
+            `;
+            
+            let instructionsHTML = '';
+            
+            if (isIOS) {
+                instructionsHTML = `
+                    <div class="homescreen-platform">
+                        <h4>📱 For iOS (iPhone/iPad):</h4>
+                        <ul>
+                            <li>Tap the Share button <i class="fas fa-share-square"></i> at the bottom of Safari</li>
+                            <li>Scroll down and tap "Add to Home Screen"</li>
+                            <li>Tap "Add" in the top right corner</li>
+                            <li>You'll now find the app on your home screen!</li>
+                        </ul>
+                    </div>
+                `;
+            } else if (isAndroid) {
+                instructionsHTML = `
+                    <div class="homescreen-platform">
+                        <h4>🤖 For Android:</h4>
+                        <ul>
+                            <li>Tap the three-dot menu <i class="fas fa-ellipsis-v"></i> in Chrome</li>
+                            <li>Select "Add to Home screen" or "Install app"</li>
+                            <li>Confirm by tapping "Add" or "Install"</li>
+                            <li>The app will appear on your home screen</li>
+                        </ul>
+                    </div>
+                `;
+            } else {
+                instructionsHTML = `
+                    <div class="homescreen-platform">
+                        <h4>💻 For Desktop Browsers:</h4>
+                        <ul>
+                            <li>Look for the install icon in your address bar</li>
+                            <li>Or check your browser menu for "Install" or "Create shortcut"</li>
+                            <li>The app will be added to your applications or desktop</li>
+                        </ul>
+                    </div>
+                `;
+            }
+            
+            instructionsHTML += `
+                <div class="homescreen-platform">
+                    <h4>⭐ Benefits:</h4>
+                    <ul>
+                        <li>Quick access to contact information</li>
+                        <li>Works offline</li>
+                        <li>App-like experience without app store</li>
+                        <li>Always up-to-date</li>
+                    </ul>
+                </div>
+            `;
+            
+            homescreenInstructions.innerHTML = instructionsHTML;
+            installPwaBtn.style.display = 'inline-flex';
+            
+            if (deferredPrompt) {
+                installPwaBtn.onclick = installPWA;
+            } else if (isIOS) {
+                installPwaBtn.innerHTML = '<i class="fas fa-download"></i> View Instructions';
+            } else {
+                installPwaBtn.innerHTML = '<i class="fas fa-download"></i> Add to Home Screen';
+            }
+            
+            homescreenModal.classList.add('active');
+        }
+        
+        function closeHomescreenModalFunc() {
+            homescreenModal.classList.remove('active');
+        }
+        
+        async function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('App installed successfully!', 'success');
+                }
+                deferredPrompt = null;
+                closeHomescreenModalFunc();
+            } else {
+                showToast('Please follow the instructions above to install the app.', 'info');
+            }
+        }
+        
+        // Share Card Function
+        function shareCard() {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Alejandro Esparza - Contact Information',
+                    text: shareMessage,
+                    url: window.location.href
+                })
+                .then(() => {
+                    showToast('Card shared successfully!', 'success');
+                })
+                .catch((error) => {
+                    copyToClipboardWithFallback(shareMessage);
+                });
+            } else {
+                copyToClipboardWithFallback(shareMessage);
+            }
+        }
+        
+        function copyToClipboardWithFallback(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text)
+                    .then(() => {
+                        showToast('Contact information copied to clipboard!', 'success');
+                    })
+                    .catch(() => {
+                        useOldClipboardMethod(text);
+                    });
+            } else {
+                useOldClipboardMethod(text);
+            }
+        }
+        
+        function useOldClipboardMethod(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Contact information copied to clipboard!', 'success');
+            } catch (err) {
+                showToast('Failed to copy. Please copy the text manually.', 'error');
+            }
+            document.body.removeChild(textArea);
+        }
+        
+        // Event Listeners
+        scheduleCallAction.addEventListener('click', openScheduleModal);
+        closeScheduleModal.addEventListener('click', closeScheduleModalFunc);
+        videoCallOption.addEventListener('click', openVideoCall);
+        phoneCallOption.addEventListener('click', openPhoneCall);
+        backBtn.addEventListener('click', goBackToOptions);
+        
+        scheduleModal.addEventListener('click', (e) => {
+            if (e.target === scheduleModal) closeScheduleModalFunc();
+        });
+        
+        emailLink.addEventListener('click', function(e) {
+            if (!isMobile) {
+                e.preventDefault();
+                openEmail();
+            }
+        });
+        
+        emailActionLink.addEventListener('click', function(e) {
+            if (!isMobile) {
+                e.preventDefault();
+                openEmail();
+            }
+        });
+        
+        closeEmailModal.addEventListener('click', closeEmailModalFunc);
+        copyEmailBtn.addEventListener('click', copyEmailToClipboard);
+        gmailOption.addEventListener('click', openGmail);
+        outlookOption.addEventListener('click', openOutlook);
+        defaultEmailOption.addEventListener('click', openDefaultEmail);
+        
+        closeVcardModal.addEventListener('click', closeVCardInstructionsModal);
+        downloadFreshVcardBtn.addEventListener('click', downloadFreshVCard);
+        downloadAndCloseBtn.addEventListener('click', downloadAndClose);
+        
+        addToHomeScreenBtn.addEventListener('click', openHomescreenModal);
+        closeHomescreenModal.addEventListener('click', closeHomescreenModalFunc);
+        closeHomescreenBtn.addEventListener('click', closeHomescreenModalFunc);
+        
+        emailModal.addEventListener('click', (e) => {
+            if (e.target === emailModal) closeEmailModalFunc();
+        });
+        
+        vcardInstructionsModal.addEventListener('click', (e) => {
+            if (e.target === vcardInstructionsModal) closeVCardInstructionsModal();
+        });
+        
+        homescreenModal.addEventListener('click', (e) => {
+            if (e.target === homescreenModal) closeHomescreenModalFunc();
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeScheduleModalFunc();
+                closeEmailModalFunc();
+                closeVCardInstructionsModal();
+                closeHomescreenModalFunc();
+            }
+        });
+        
+        document.getElementById('saveContactBtn').addEventListener('click', saveToContacts);
+        document.getElementById('shareCardBtn').addEventListener('click', shareCard);
+        
+        // Mobile touch handling
+        if (window.innerWidth <= 768) {
+            document.addEventListener('touchmove', function(e) {
+                if (e.touches.length > 1) e.preventDefault();
+            }, { passive: false });
+        }
+    </script>
+</body>
+</html>
